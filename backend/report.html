@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay · Speed signal replay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f6f8;
+        font:
+          15px/1.55 'Segoe UI',
+          Helvetica,
+          Arial,
+          sans-serif;
+        color: #172332;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid #dde2e9;
+      }
+      main,
+      header div {
+        width: min(100% - 32px, 950px);
+        margin: auto;
+      }
+      header div,
+      .row,
+      form {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header div {
+        height: 68px;
+        color: #586779;
+        font-size: 13px;
+      }
+      strong {
+        font-size: 21px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #172332;
+        letter-spacing: -0.8px;
+      }
+      h1 {
+        letter-spacing: -1.2px;
+        font-size: clamp(27px, 4vw, 36px);
+        margin: 28px 0 4px;
+      }
+      p {
+        margin: 0;
+        color: #57667a;
+      }
+      section,
+      article {
+        margin: 22px 0 0;
+        background: white;
+        border: 1px solid #dce2ea;
+        border-radius: 16px;
+        padding: 23px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0;
+        letter-spacing: -0.45px;
+      }
+      button,
+      select {
+        border: 1px solid #ccd3de;
+        font: inherit;
+        border-radius: 8px;
+        background: white;
+        padding: 8px 12px;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        background: #172332;
+        color: white;
+        min-width: 100px;
+        border: 0;
+      }
+      select {
+        width: 116px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 250px;
+        margin: 13px auto 6px;
+      }
+      form {
+        flex-wrap: nowrap;
+        padding-top: 14px;
+        border-top: 1px solid #e5e9ef;
+      }
+      input {
+        flex: 1;
+        min-width: 30px;
+        accent-color: #ec561d;
+        cursor: pointer;
+      }
+      output {
+        font-size: 14px;
+        min-width: 56px;
+        text-align: right;
+      }
+      .badge {
+        border-radius: 7px;
+        padding: 5px 10px;
+        background: #f1f4f8;
+        color: #445268;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      article {
+        margin-top: 16px;
+        padding: 20px;
+      }
+      article p {
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+      .time {
+        font-size: 26px;
+        font-weight: 650;
+        margin: 10px 0 0;
+        letter-spacing: -0.8px;
+      }
+      .blue {
+        color: #375fc6;
+      }
+      .orange {
+        color: #cb4410;
+      }
+      #note {
+        margin: 14px 0;
+        color: #304053;
+        font-weight: 500;
+      }
+      footer {
+        border-top: 1px solid #dfe3ea;
+        font-size: 13px;
+        color: #606e81;
+        padding: 16px 0 26px;
+      }
+      @media (max-width: 610px) {
+        section,
+        article {
+          padding: 14px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        header div {
+          height: 56px;
+        }
+        form button {
+          min-width: 71px;
+        }
+        body {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong
+          ><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#f25823" />
+            <path
+              d="M5 17h5l3-8 5 15 3-9h6"
+              stroke="white"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              fill="none"
+            /></svg
+          >Relay</strong
+        >Offline report &nbsp; / &nbsp; Vehicle 01
+      </div>
+    </header>
+    <main>
+      <h1>Speed signal replay</h1>
+      <p id="description"></p>
+      <section>
+        <div class="row">
+          <h2>
+            Vehicle speed <span style="font-size: 13px; color: #6a7583; font-weight: 400"> · km/h</span>
+          </h2>
+          <span class="badge" id="sample"></span>
+        </div>
+        <canvas
+          id="chart"
+          role="img"
+          aria-label="Speed readings and alert intervals for the baseline and comparison timers"
+        ></canvas>
+        <form onsubmit="return false">
+          <button type="button" id="play">Play</button
+          ><input
+            type="range"
+            aria-label="Time in recording"
+            min="0"
+            step="1"
+            value="0"
+            id="position"
+          /><output id="time"></output>
+        </form>
+      </section>
+      <div class="grid">
+        <article>
+          <div class="row">
+            <h2 class="orange">Baseline</h2>
+            <span class="badge">500 ms</span>
+          </div>
+          <div class="time" id="original"></div>
+          <p id="first"></p>
+        </article>
+        <article>
+          <div class="row">
+            <h2 class="blue">Comparison</h2>
+            <select aria-label="Comparison timeout" id="compare"></select>
+          </div>
+          <div class="time" id="alternate"></div>
+          <p id="second"></p>
+        </article>
+      </div>
+      <p id="note" aria-live="polite"></p>
+      <footer>
+        Simulated CAN input · The C++ detector processed each timeout in advance. This file runs offline.
+        A gap marks missing readings. The coloured bands show when each alert was active.
+      </footer>
+    </main>
+    <script>
+      const d = __TRACE__
+      const el = (id) => document.getElementById(id),
+        p = el('position'),
+        compare = el('compare'),
+        button = el('play'),
+        canvas = el('chart')
+      const end = Math.max(d.duration, 1),
+        seconds = (t) => (t / 1000).toFixed(2) + ' s'
+      p.max = end
+      for (const key of Object.keys(d.events))
+        if (key != '500') compare.add(new Option(key + ' ms', key))
+      compare.value = '1000'
+      el('description').textContent =
+        d.speeds.length +
+        ' speed readings across ' +
+        d.ticks.length +
+        ' simulated ticks. Change the timeout to see when the detector flags a missing signal.'
+      const speedAt = new Map(d.speeds)
+      function draw() {
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight,
+          r = window.devicePixelRatio || 1
+        canvas.width = w * r
+        canvas.height = h * r
+        const c = canvas.getContext('2d')
+        c.scale(r, r)
+        const max = Math.max(10, Math.ceil(d.speeds.reduce((m, x) => Math.max(x[1], m), 0) / 20) * 20)
+        const left = 45,
+          right = w - 12,
+          x = (t) => left + ((right - left) * t) / end,
+          y = (v) => 148 - (133 * v) / max
+        function line(a, b, z, f, color, width = 1) {
+          c.strokeStyle = color
+          c.lineWidth = width
+          c.beginPath()
+          c.moveTo(a, b)
+          c.lineTo(z, f)
+          c.stroke()
+        }
+        c.font = '12px Segoe UI, Arial'
+        c.fillStyle = '#59687c'
+        c.textAlign = 'right'
+        for (let i = 0; i <= 4; i++) {
+          const v = (max * i) / 4
+          line(left, y(v), right, y(v), '#e3e8ee')
+          c.fillText(v, left - 10, y(v) + 4)
+        }
+        let prev
+        for (const [t, v] of d.speeds) {
+          if (prev && t - prev[0] < 450) line(x(prev[0]), y(prev[1]), x(t), y(v), '#26384e', 2.5)
+          c.fillStyle = '#26384e'
+          c.beginPath()
+          c.arc(x(t), y(v), 1.5, 0, Math.PI * 2)
+          c.fill()
+          prev = [t, v]
+        }
+        for (const [key, row, color] of [
+          ['500', 173, '#ea5a20'],
+          [compare.value, 201, '#426ad4'],
+        ]) {
+          c.fillStyle = '#eff2f6'
+          c.fillRect(left, row - 9, right - left, 14)
+          c.fillStyle = color
+          c.fillText(key, left - 8, row + 2)
+          let opened = null
+          for (const [t, active] of d.events[key]) {
+            if (active) opened = t
+            else if (opened !== null) {
+              c.fillRect(x(opened), row - 9, Math.max(1, x(t) - x(opened)), 14)
+              opened = null
+            }
+          }
+          if (opened !== null) c.fillRect(x(opened), row - 9, right - x(opened), 14)
+        }
+        const count = w > 480 ? 5 : 2
+        c.fillStyle = '#59687c'
+        for (let i = 0; i <= count; i++) {
+          const t = (i * end) / count
+          c.textAlign = i == 0 ? 'left' : i === count ? 'right' : 'center'
+          c.fillText(Number((t / 1000).toFixed(2)) + 's', x(t), 233)
+        }
+        const t = Number(p.value)
+        line(x(t), 8, x(t), 214, '#8492a6', 1.5)
+        const tick = d.ticks.findLast((a) => a <= t)
+        if (tick != null && speedAt.has(tick)) {
+          const v = speedAt.get(tick)
+          c.fillStyle = '#ea5a20'
+          c.beginPath()
+          c.arc(x(tick), y(v), 4.5, 0, Math.PI * 2)
+          c.fill()
+          el('sample').textContent = v.toFixed(1) + ' km/h'
+        } else el('sample').textContent = tick == null ? 'Start of trace' : 'No speed frame'
+        el('time').textContent = seconds(t)
+      }
+      function explain(key, title, body) {
+        const events = d.events[key]
+        const count = events.filter((e) => e[1]).length
+        el(title).textContent = count ? 'Alert at ' + seconds(events[0][0]) : 'No alert'
+        el(body).textContent = count
+          ? (events[1]
+              ? 'First recovery at ' +
+                seconds(events[1][0]) +
+                '. Alert duration ' +
+                seconds(events[1][0] - events[0][0]) +
+                '.'
+              : 'Still active at the end of the trace.') +
+            (count > 1 ? ' Total alerts ' + count + '.' : '')
+          : 'No signal gap triggered this timeout during the recording.'
+      }
+      function refresh() {
+        explain('500', 'original', 'first')
+        explain(compare.value, 'alternate', 'second')
+        const a = d.events[500],
+          b = d.events[compare.value]
+        let i = 0
+        while (i < Math.max(a.length, b.length) && JSON.stringify(a[i]) === JSON.stringify(b[i])) i++
+        const t = Math.min(a[i]?.[0] ?? Infinity, b[i]?.[0] ?? Infinity)
+        el('note').textContent = Number.isFinite(t)
+          ? 'The two detectors first disagree at ' + seconds(t) + '.'
+          : 'Both detectors made the same decisions throughout this recording.'
+        draw()
+      }
+      let playing = false,
+        started = 0
+      function pause() {
+        playing = false
+        button.textContent = Number(p.value) >= end ? 'Replay' : 'Play'
+      }
+      function step() {
+        if (!playing) return
+        p.value = Math.min(end, performance.now() - started)
+        draw()
+        if (+p.value >= end) pause()
+        else requestAnimationFrame(step)
+      }
+      button.onclick = () => {
+        if (playing) return pause()
+        if (+p.value >= end) p.value = 0
+        started = performance.now() - Number(p.value)
+        playing = true
+        button.textContent = 'Pause'
+        step()
+      }
+      p.oninput = () => {
+        pause()
+        draw()
+      }
+      compare.onchange = refresh
+      window.addEventListener('resize', draw)
+      refresh()
+    </script>
+  </body>
+</html>

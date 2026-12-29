@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_DB: relay
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - history:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  relay:
+    build: .
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://relay:local-demo-only@db:5432/relay
+      RELAY_METRICS_URL: ${RELAY_METRICS_URL:-http://127.0.0.1:8000/metrics}
+    ports:
+      - "127.0.0.1:${RELAY_PORT:-8000}:8000"
+    volumes:
+      - edge:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/v1/health', timeout=2).status == 200"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  history:
+  edge:

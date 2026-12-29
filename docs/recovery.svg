@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="254" viewBox="0 0 980 254" role="img" aria-labelledby="title desc">
+  <title id="title">Speed history after recovery</title>
+  <desc id="desc">Two sessions sample speed ten times per second. If the speed sensor stops, the middle fifty readings never exist. When uploads pause, the local queue delivers all fifty missing readings after reconnection.</desc>
+  <defs>
+    <pattern id="buffered" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <rect width="8" height="8" fill="#ffe4c7"/>
+      <path d="M0 0V8" stroke="#e76920" stroke-width="3.8"/>
+    </pattern>
+    <pattern id="slots" x="202" y="0" width="6.4" height="28" patternUnits="userSpaceOnUse">
+      <rect width="1.5" height="28" fill="#fff"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="978" height="252" rx="14" fill="#fbfcfe" stroke="#dbe2e9"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#192533">
+    <text x="24" y="35" font-size="19" font-weight="bold">Speed history after recovery</text>
+    <text x="956" y="35" text-anchor="end" font-size="15" fill="#445567">10 seconds at 10 Hz</text>
+    <g font-size="14" fill="#536475">
+      <text x="202" y="70">0 s</text>
+      <text x="330" y="70" text-anchor="middle">2 s</text>
+      <text x="490" y="70" text-anchor="middle" fill="#953d12">5-second interruption</text>
+      <text x="650" y="70" text-anchor="middle">7 s</text>
+      <text x="842" y="70" text-anchor="end">10 s</text>
+      <text x="956" y="70" text-anchor="end">Saved</text>
+    </g>
+    <path d="M330 77V187 M650 77V187" stroke="#abb9c6" stroke-dasharray="4,4"/>
+    <g font-size="16" font-weight="bold">
+      <text x="24" y="109">Signal lost</text>
+      <text x="24" y="168">Uploads paused</text>
+      <text x="956" y="109" text-anchor="end">50 / 100</text>
+      <text x="956" y="168" text-anchor="end">100 / 100</text>
+    </g>
+    <g fill="#2368a8">
+      <rect x="202" y="89" width="640" height="28"/>
+      <rect x="202" y="148" width="640" height="28"/>
+    </g>
+    <rect x="330" y="89" width="320" height="28" fill="#e3e9ee"/>
+    <rect x="330" y="148" width="320" height="28" fill="url(#buffered)"/>
+    <g fill="url(#slots)">
+      <rect x="202" y="89" width="640" height="28"/>
+      <rect x="202" y="148" width="640" height="28"/>
+    </g>
+    <path d="M24 200 H956" stroke="#dae2ea"/>
+    <g font-size="15" fill="#32465b">
+      <rect x="24" y="219" width="16" height="13" rx="2" fill="#2368a8"/>
+      <text x="50" y="231">Delivered live</text>
+      <rect x="202" y="219" width="16" height="13" rx="2" fill="url(#buffered)"/>
+      <text x="228" y="231">Recovered from SQLite</text>
+      <rect x="458" y="219" width="16" height="13" rx="2" fill="#e3e9ee" stroke="#c6ced6"/>
+      <text x="484" y="231">Never captured</text>
+    </g>
+  </g>
+</svg>
